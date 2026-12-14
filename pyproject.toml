@@ -1,5 +1,5 @@
 [project]
-name = "loci"
+name = "elm-loci"
 version = "0.1.0"
 description = "An engine for placing things in places: nestable places, inherited context, and a usage log that says what matters."
 readme = "README.md"

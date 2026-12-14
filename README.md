@@ -13,6 +13,18 @@ It is a library, not an application. It has no HTTP layer, no UI, and no knowled
 
 loci is being built as the place-and-thing engine for Elm, a local document library, but nothing in it depends on Elm.
 
+## Install
+
+The distribution is `elm-loci`; the import is `loci`:
+
+```sh
+pip install elm-loci
+```
+
+```python
+import loci
+```
+
 ## Status
 
 Early. The concepts and decisions are documented; the kernel, the catalog and the engine (commands, context resolution, queries) run on an in-memory store. A SQLite store and usage statistics come next. See [the roadmap](docs/README.md#roadmap).
