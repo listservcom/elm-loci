@@ -27,4 +27,7 @@ PLACED: Final = "placed"
 REMOVED: Final = "removed"
 MOVED: Final = "moved"
 STATE_CHANGED: Final = "state_changed"
-KERNEL_VERBS: Final = frozenset({PLACED, REMOVED, MOVED, STATE_CHANGED})
+# The thing stayed put but its place moved, taking it along. Its context changed,
+# so the log records it; the user did nothing to the thing, so it should weigh 0.
+CARRIED: Final = "carried"
+KERNEL_VERBS: Final = frozenset({PLACED, REMOVED, MOVED, STATE_CHANGED, CARRIED})

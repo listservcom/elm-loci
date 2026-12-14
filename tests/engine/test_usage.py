@@ -54,14 +54,15 @@ def test_a_snapshot_holds_every_current_placement_focus_first(u: Unit) -> None:
     assert used.place_id == b.id
 
 
-def test_moving_a_place_logs_a_move_for_everything_inside(u: Unit) -> None:
+def test_moving_a_place_logs_carried_for_everything_inside(u: Unit) -> None:
     a = u.create_place(S, by=ANN, type="project", name="A")
     inner = u.create_place(S, by=ANN, type="project", name="Inner", parent_id=a.id)
     b = u.create_place(S, by=ANN, type="project", name="B")
     u.place(S, u.ensure_thing(S, "file", "r1").id, inner.id, by=ANN)
     u.nest_place(S, a.id, b.id, by=ANN, cause_ref="event_7")
     last = u.history(S, "file", "r1")[-1]
-    assert last.verb == "moved"
+    assert last.verb == "carried"  # recorded, but the user did nothing to the thing
+    assert u.catalog.weight("carried") == 0
     assert last.context.places[0].path == ["B", "A", "Inner"]
     assert last.cause_ref == "event_7"
 

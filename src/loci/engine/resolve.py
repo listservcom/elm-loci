@@ -55,20 +55,35 @@ def effective(
     return dict(sorted(out.items()))
 
 
-def state_set_of(su: StoreUnit, catalog: Catalog, scope: str, place: Place) -> str | None:
+def state_set_of(
+    su: StoreUnit,
+    catalog: Catalog,
+    scope: str,
+    place: Place,
+    *,
+    suppose: tuple[str, str | None, bool] | None = None,
+) -> str | None:
     """The state set for placements in `place`.
 
     An explicit pick beats a default. First, the nearest `state_set` attribute that
     applies, walking up from the place: a child inherits its parent's pick. Failing
     that, the nearest type default up the tree, so a place whose type has no default
     takes its parent's. A kind without states (a collection) has none.
+
+    `suppose` answers "what if": (place id, the pick it would have or None, its
+    inherit flag) stands in for that place's current pick.
     """
     if not RULES[place.kind].has_states:
         return None
     levels = tree.chain(su, scope, place)
     for d, p in enumerate(levels):
-        rows = [a for a in su.attrs_of(scope, "place", p.id) if a.key == STATE_SET_KEY]
-        picked = [a.value for a in rows if attr_passes(p.kind, depth=d, inherit=a.inherit)]
+        if suppose is not None and suppose[0] == p.id:
+            _, value, inherit = suppose
+            picks = [] if value is None else [(value, inherit)]
+        else:
+            rows = su.attrs_of(scope, "place", p.id)
+            picks = [(a.value, a.inherit) for a in rows if a.key == STATE_SET_KEY]
+        picked = [v for v, inh in picks if attr_passes(p.kind, depth=d, inherit=inh)]
         if picked:
             return picked[-1]
     for p in levels:

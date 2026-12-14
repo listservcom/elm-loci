@@ -80,7 +80,7 @@ verbs:
     weight: 1.0             # what one use by the user is worth; 0 = counted only
 ```
 
-The core defines the verbs the engine writes (`placed`, `removed`, `moved`, `state_changed`) and common ones (`opened`, `focused`, `edited`, `proposed`, `accepted`, `dismissed`).
+The core defines the verbs the engine writes (`placed`, `removed`, `moved`, `state_changed`, `carried`) and common ones (`opened`, `focused`, `edited`, `proposed`, `accepted`, `dismissed`).
 
 ## Changing a catalog
 

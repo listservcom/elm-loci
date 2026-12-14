@@ -111,6 +111,13 @@ class ResourceUnavailable(Refusal):
     code = "unavailable"
 
 
+class StatesWouldChange(Refusal):
+    """Changing a place's state set would leave placements below it in states the
+    new set does not have. Confirm to reset them to the new set's initial state."""
+
+    code = "states_would_change"
+
+
 class NotFound(Refusal):
     """A referenced thing, place, placement or resource that does not exist. A record
     in another scope is not found: scopes are closed."""

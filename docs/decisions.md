@@ -7,7 +7,7 @@ Each decision has one status:
 - **Agreed**: confirmed by the owner.
 - **Proposed**: new, and standing until the owner confirms or changes it.
 
-Decisions 1 to 41 were agreed on Dec 14, 2026; those under Engine behaviour are proposed. Decisions that began in Elm give its number, for tracing.
+Every decision below was agreed on Dec 14, 2026. Decisions that began in Elm give its number, for tracing.
 
 ## Architecture
 
@@ -84,26 +84,26 @@ Decisions 1 to 41 were agreed on Dec 14, 2026; those under Engine behaviour are 
 | 35 | Usage is append-only and keyed to the resource. `thing_id` and `place_id` are hints with no foreign keys | Things and places can be deleted; the log must never block that | Agreed (Elm 11) |
 | 36 | Each usage row freezes its context: place paths, kinds, types, effective attributes, state | Later changes never rewrite the past | Agreed (Elm 12) |
 | 37 | `cause_ref` is an opaque pointer to whatever the host recorded for the change that caused a use | Generalizes Elm's `revision_id`; the kernel never reads it | Agreed (generalizes Elm 13) |
-| 38 | Verbs and their weights are in the catalog. The engine writes `placed`, `removed`, `moved` and `state_changed` itself, in the same transaction as the change | Weights are tuning knobs; hosts add their own verbs | Agreed (Elm 23) |
+| 38 | Verbs and their weights are in the catalog. The engine writes `placed`, `removed`, `moved`, `state_changed` and `carried` itself, in the same transaction as the change | Weights are tuning knobs; hosts add their own verbs | Agreed (Elm 23) |
 | 39 | UsageStat is computed from the log as of a moment, never maintained incrementally. It reports `uses` (weighted) and `score` (weighted, decayed with a 90-day half-life), with counts per verb | Nothing to keep in step or repair | Agreed (Elm 14, 23) |
 | 40 | Only the user's own actions carry weight. Offers (`proposed`, `dismissed`) are counted, not use | The assistant touching something is not the user caring about it | Agreed (Elm 23) |
 | 41 | Actors are a value (`type`, `id`) with types `user`, `assistant`, `system`. Stores flatten it to `<verb>_by_type` and `<verb>_by_id` | One shape in code, plain columns on disk | Agreed (Elm 18) |
 
 ## Engine behaviour
 
-Settled while building the engine. They follow from the decisions above but were not discussed as such.
+Settled while building the engine, then reviewed. 43, 44 and 46 were revised in review.
 
 | # | Decision | Why | Status |
 | --- | --- | --- | --- |
-| 42 | A place inside a closed place is closed too: it refuses new placements and new child places | Closing a year closes its months | Proposed |
-| 43 | A move stays within one kind, ends the old placement and starts a new one. State, position and overrides belong to the old place and do not carry over; state starts from the new place's set unless given | A stay's state and overrides describe that place. Moving between kinds is a different question: remove and place | Proposed |
-| 44 | Moving a place logs `moved` for every current placement below it, with the new context | Moving a place changes what its contents mean | Proposed |
-| 45 | Renaming a place, changing its layout, or changing a placement's position is not a use: no usage row | Usage records meaningful acts on resources, not housekeeping | Proposed |
-| 46 | Changing a place's `state_set` leaves existing placement states as written; the new set applies to later writes | Rewriting states would be a write outside the change asked for | Proposed |
-| 47 | A placement override replaces a key entirely; values from different levels never mix | One level answers each key, which keeps resolution explainable | Proposed |
-| 48 | A refused command writes nothing, and the unit stays usable | A host can try, catch and carry on in the same unit | Proposed |
-| 49 | Hosts may not log the verbs the engine writes. A use may name a resource with no thing in the scope | The engine's verbs mean a layout change happened. A resource can be opened from a search before it is placed | Proposed |
-| 50 | Deleting a place deletes its subtree, their placements and their attributes. Things and usage rows stay | A mistake leaves no layout behind, but the resources and the log are not the place's to delete | Proposed |
+| 42 | A place inside a closed place is closed too: it refuses new placements and new child places | Closing a year closes its months | Agreed |
+| 43 | A move stays within one kind, ends the old placement and starts a new one. The state carries over when the new place's set has it; otherwise it starts from that set's initial state, unless one is given. Position and overrides do not carry over | Moving a lamp between rooms should not reset it from `in_use` to `stored`. Position and overrides describe the old place. Moving between kinds is a different question: remove and place | Agreed |
+| 44 | Moving a place logs `carried`, a verb with weight 0, for every current placement below it, with the new context | Each thing's context changed, so the history records it; the user did nothing to the things, so it is not use. Moving a box of 200 things must not make 200 things more important | Agreed |
+| 45 | Renaming a place, changing its layout, or changing a placement's position is not a use: no usage row | Usage records meaningful acts on resources, not housekeeping | Agreed |
+| 46 | Changing or ending a place's `state_set` is refused while placements below it hold states the new set lacks, unless confirmed. Confirmed, those placements reset to the new set's initial state, each logged as `state_changed`. `state_set` is set on places only | No placement is left in a state its place does not allow, and nothing changes that the user did not see and confirm | Agreed |
+| 47 | A placement override replaces a key entirely; values from different levels never mix | One level answers each key, which keeps resolution explainable | Agreed |
+| 48 | A refused command writes nothing, and the unit stays usable | A host can try, catch and carry on in the same unit | Agreed |
+| 49 | Hosts may not log the verbs the engine writes. A use may name a resource with no thing in the scope | The engine's verbs mean a layout change happened. A resource can be opened from a search before it is placed | Agreed |
+| 50 | Deleting a place deletes its subtree, their placements and their attributes. Things and usage rows stay | A mistake leaves no layout behind, but the resources and the log are not the place's to delete | Agreed |
 
 ## Left to the host
 

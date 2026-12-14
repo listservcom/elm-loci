@@ -130,3 +130,18 @@ def test_under_lists_everything_below_a_place(u: Unit, home: dict[str, str]) -> 
     u.place(S, crate.id, home["attic"], by=ANN)
     assert {v.thing.ref_id for v in u.under(S, home["home"])} == {"lamp", "crate"}
     assert {v.thing.ref_id for v in u.under(S, home["study"])} == {"lamp"}
+
+
+def test_a_move_keeps_the_state_when_the_new_place_has_it(u: Unit, home: dict[str, str]) -> None:
+    lamp = u.ensure_thing(S, "object", "lamp")
+    pl = u.place(S, lamp.id, home["shelf"], by=ANN, state="in_use")
+    assert u.move(S, pl.id, home["attic"], by=ANN).state == "in_use"
+
+
+def test_a_move_starts_over_when_the_new_place_lacks_the_state(u: Unit) -> None:
+    trip = u.create_place(S, by=ANN, type="project", name="Trip")
+    sale = u.create_place(S, by=ANN, type="project", name="Clear-out")
+    u.set_attr(S, "place", sale.id, "state_set", "sale", by=ANN)
+    r = u.ensure_thing(S, "file", "r1")
+    pl = u.place(S, r.id, trip.id, by=ANN, state="under_review")
+    assert u.move(S, pl.id, sale.id, by=ANN).state == "for_sale"

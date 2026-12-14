@@ -45,7 +45,12 @@ verbs:
     description: A placement ended.
   moved:
     weight: 0.5
-    description: A placement moved to another place, or its place moved.
+    description: The thing was moved to another place.
+  carried:
+    weight: 0.0
+    description: >-
+      The thing's place was moved, taking it along. Its context changed, but the
+      user did nothing to the thing itself, so it is recorded, not counted as use.
   state_changed:
     weight: 1.0
     description: A placement's state changed.

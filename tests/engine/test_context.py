@@ -3,7 +3,7 @@
 import pytest
 
 from loci.engine import Unit
-from loci.kernel import NotAllowedHere, UnknownName
+from loci.kernel import NotAllowedHere, StatesWouldChange, UnknownName
 
 from .conftest import ANN, S
 
@@ -139,3 +139,43 @@ class TestStateSets:
         p = u.create_place(S, by=ANN, type="project", name="P")
         with pytest.raises(UnknownName):
             u.set_attr(S, "place", p.id, "state_set", "sales", by=ANN)
+
+
+class TestChangingAStateSet:
+    def test_is_refused_while_placements_hold_states_the_new_set_lacks(self, u: Unit) -> None:
+        p = u.create_place(S, by=ANN, type="project", name="P")
+        child = u.create_place(S, by=ANN, type="project", name="Child", parent_id=p.id)
+        u.set_attr(S, "place", p.id, "state_set", "workflow", by=ANN)
+        u.place(S, u.ensure_thing(S, "file", "r1").id, child.id, by=ANN)
+        with pytest.raises(StatesWouldChange, match="1 placement"):
+            u.set_attr(S, "place", p.id, "state_set", "sale", by=ANN)
+        assert u.state_set(S, child.id) == "workflow"  # nothing written
+
+    def test_confirmed_resets_states_and_logs_each(self, u: Unit) -> None:
+        p = u.create_place(S, by=ANN, type="project", name="P")
+        pl = u.place(S, u.ensure_thing(S, "file", "r1").id, p.id, by=ANN, state="filed")
+        u.set_attr(S, "place", p.id, "state_set", "sale", by=ANN, confirm=True)
+        assert u.get_placement(S, pl.id).state == "for_sale"
+        last = u.history(S, "file", "r1")[-1]
+        assert last.verb == "state_changed"
+        assert last.context.detail == {"from": "filed", "to": "for_sale", "because": "state_set"}
+
+    def test_ending_a_pick_follows_the_same_rule(self, u: Unit) -> None:
+        p = u.create_place(S, by=ANN, type="project", name="P")
+        u.set_attr(S, "place", p.id, "state_set", "sale", by=ANN)
+        pl = u.place(S, u.ensure_thing(S, "file", "r1").id, p.id, by=ANN)
+        with pytest.raises(StatesWouldChange):
+            u.end_attr(S, "place", p.id, "state_set", by=ANN)  # back to workflow
+        u.end_attr(S, "place", p.id, "state_set", by=ANN, confirm=True)
+        assert u.get_placement(S, pl.id).state == "open"
+
+    def test_needs_no_confirmation_when_every_state_survives(self, u: Unit) -> None:
+        home = u.create_place(S, by=ANN, type="home", name="Home")
+        u.place(S, u.ensure_thing(S, "object", "lamp").id, home.id, by=ANN)  # stored
+        u.set_attr(S, "place", home.id, "state_set", "storage", by=ANN)
+
+    def test_is_set_on_places_not_placements(self, u: Unit) -> None:
+        p = u.create_place(S, by=ANN, type="project", name="P")
+        pl = u.place(S, u.ensure_thing(S, "file", "r1").id, p.id, by=ANN)
+        with pytest.raises(NotAllowedHere, match="places, not placements"):
+            u.set_attr(S, "placement", pl.id, "state_set", "sale", by=ANN)

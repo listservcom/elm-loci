@@ -18,6 +18,7 @@ from loci.kernel.errors import (
     NotFound,
     Refusal,
     ResourceUnavailable,
+    StatesWouldChange,
     TooDeep,
     UnknownName,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "Refusal",
     "ResourceUnavailable",
     "Scalar",
+    "StatesWouldChange",
     "Thing",
     "TooDeep",
     "UnknownName",

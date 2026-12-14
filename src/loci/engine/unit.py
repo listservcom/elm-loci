@@ -29,6 +29,7 @@ from loci.kernel.errors import (
     NotEmpty,
     NotFound,
     ResourceUnavailable,
+    StatesWouldChange,
     TooDeep,
 )
 from loci.kernel.kinds import MAX_DEPTH, RULES, PlaceKind
@@ -43,7 +44,15 @@ from loci.kernel.models import (
     Usage,
     UsageContext,
 )
-from loci.kernel.vocab import KERNEL_VERBS, MOVED, PLACED, REMOVED, STATE_CHANGED
+from loci.kernel.vocab import (
+    CARRIED,
+    KERNEL_VERBS,
+    MOVED,
+    PLACED,
+    REMOVED,
+    STATE_CHANGED,
+    STATE_SET_KEY,
+)
 from loci.ports.bindings import Found, Missing
 from loci.ports.store import StoreUnit, SubjectKind
 
@@ -181,8 +190,8 @@ class Unit:
 
         Checks, in order: both exist; the new parent is not the place or below it;
         the kinds match and the new parent is not closed; the types allow it; the moved
-        subtree stays within MAX_DEPTH. Logs `moved` for every current placement in
-        the moved subtree, with its new context.
+        subtree stays within MAX_DEPTH. Logs `carried` for every current placement in
+        the moved subtree, with its new context: recorded, but not counted as use.
         """
         place = self._place(scope, place_id)
         parent = self._place(scope, parent_id) if parent_id is not None else None
@@ -202,7 +211,7 @@ class Unit:
         detail: dict[str, Scalar] = {"place": place.id, "from": place.parent_id, "to": parent_id}
         for p in [moved, *(d for d, _ in tree.descendants(self._su, scope, moved))]:
             for pl in self._su.placements_in(scope, p.id):
-                self._log(scope, by, MOVED, pl, cause_ref=cause_ref, detail=detail)
+                self._log(scope, by, CARRIED, pl, cause_ref=cause_ref, detail=detail)
         return moved
 
     def close_place(self, scope: str, place_id: str, *, by: Actor) -> Place:
@@ -308,9 +317,10 @@ class Unit:
         """Move a thing from one place to another of the same kind.
 
         Ends the current placement and starts a new one, so each stay keeps its own
-        history. State, position and overrides belong to the old place and do not
-        carry over: state starts again from the new place's set unless given. The
-        checks are those of `place`, plus: the kinds match. Logs one `moved`.
+        history. The state carries over when the new place's set has it; otherwise
+        it starts from that set's initial state, unless one is given. Position and
+        overrides describe the old place and do not carry over. The checks are those
+        of `place`, plus: the kinds match. Logs one `moved`.
         """
         old = self._placement(scope, placement_id)
         thing = self._thing(scope, old.thing_id)
@@ -321,6 +331,11 @@ class Unit:
                 f"a move stays within one kind; {src.name!r} is a {src.kind.value} "
                 f"and {dst.name!r} a {dst.kind.value}. Remove and place instead"
             )
+        if state is None and old.state is not None:
+            dst_set = resolve.state_set_of(self._su, self.catalog, scope, dst)
+            spec = self.catalog.state_sets.get(dst_set) if dst_set else None
+            if spec is not None and old.state in spec.states:
+                state = old.state
         state = self._check_can_place(scope, thing, dst, state, moving=old)
         now = self._now()
         self._su.save_placement(old.model_copy(update={"ended_at": now}))
@@ -409,6 +424,7 @@ class Unit:
         *,
         by: Actor,
         inherit: bool | None = None,
+        confirm: bool = False,
     ) -> Attr:
         """Set an attribute on a place, or override one on a current placement.
 
@@ -417,8 +433,10 @@ class Unit:
         row is ended, not changed. A multi-valued key gains a value. Setting a value
         that is already current changes nothing. `inherit` defaults from the catalog.
 
-        Existing placement states are left as they are when `state_set` changes;
-        the new set applies to later writes.
+        `state_set` is set on places only. If changing it would leave placements
+        below in states the new set lacks, it is refused unless `confirm` is set;
+        confirmed, those placements reset to the new set's initial state, each
+        logged as `state_changed`.
         """
         place = self._subject_place(scope, subject_kind, subject_id)
         definition, text = self.catalog.check_attr(
@@ -429,6 +447,9 @@ class Unit:
         for a in current:
             if a.value == text and a.inherit == inherit:
                 return a
+        resets = self._state_set_resets(
+            scope, subject_kind, place, key, (text, inherit), confirm=confirm
+        )
         now = self._now()
         for a in current:
             if not definition.multi or a.value == text:
@@ -445,6 +466,7 @@ class Unit:
             set_by=by,
         )
         self._su.save_attr(attr)
+        self._apply_resets(scope, by, resets)
         return attr
 
     def end_attr(
@@ -456,10 +478,17 @@ class Unit:
         value: str | None = None,
         *,
         by: Actor,
+        confirm: bool = False,
     ) -> list[Attr]:
         """End a key's current values (or one value of a multi-valued key). Ending
-        what is not set changes nothing. Keys no longer in the catalog may be ended."""
-        self._subject_place(scope, subject_kind, subject_id)
+        what is not set changes nothing. Keys no longer in the catalog may be ended.
+        Ending `state_set` follows the same rule as changing it (see `set_attr`)."""
+        place = self._subject_place(scope, subject_kind, subject_id)
+        resets = (
+            self._state_set_resets(scope, subject_kind, place, key, None, confirm=confirm)
+            if any(a.key == key for a in self._su.attrs_of(scope, subject_kind, subject_id))
+            else []
+        )
         now = self._now()
         ended = []
         for a in self._su.attrs_of(scope, subject_kind, subject_id):
@@ -467,6 +496,7 @@ class Unit:
                 e = a.model_copy(update={"ended_at": now})
                 self._su.save_attr(e)
                 ended.append(e)
+        self._apply_resets(scope, by, resets)
         return ended
 
     # ==========================================================================
@@ -677,6 +707,53 @@ class Unit:
                         f"{place.kind.value} at a time, so move it instead"
                     )
         return resolved
+
+    def _state_set_resets(
+        self,
+        scope: str,
+        subject_kind: SubjectKind,
+        place: Place,
+        key: str,
+        new_pick: tuple[str, bool] | None,
+        *,
+        confirm: bool,
+    ) -> list[tuple[Placement, str | None]]:
+        """For a change to `state_set` on `place`: the placements below it whose state
+        the new set lacks, each with the state it would reset to. Refuses unless
+        confirmed. Any other key: nothing."""
+        if key != STATE_SET_KEY:
+            return []
+        if subject_kind != "place":
+            raise NotAllowedHere(f"{STATE_SET_KEY!r} is set on places, not placements")
+        suppose = (place.id, *new_pick) if new_pick else (place.id, None, True)
+        resets: list[tuple[Placement, str | None]] = []
+        for p in [place, *(d for d, _ in tree.descendants(self._su, scope, place))]:
+            new_set = resolve.state_set_of(self._su, self.catalog, scope, p, suppose=suppose)
+            spec = self.catalog.state_sets.get(new_set) if new_set else None
+            for pl in self._su.placements_in(scope, p.id):
+                if pl.state is not None and (spec is None or pl.state not in spec.states):
+                    resets.append((pl, spec.initial if spec else None))
+        if resets and not confirm:
+            raise StatesWouldChange(
+                f"{len(resets)} placement(s) under {place.name!r} hold states the new set "
+                "does not have; confirm to reset them to its initial state"
+            )
+        return resets
+
+    def _apply_resets(
+        self, scope: str, by: Actor, resets: list[tuple[Placement, str | None]]
+    ) -> None:
+        for pl, state in resets:
+            updated = pl.model_copy(update={"state": state})
+            self._su.save_placement(updated)
+            self._log(
+                scope,
+                by,
+                STATE_CHANGED,
+                updated,
+                cause_ref=None,
+                detail={"from": pl.state, "to": state, "because": STATE_SET_KEY},
+            )
 
     def _check_thing_is_not_a_place(self, scope: str, thing_id: str) -> None:
         existing = self._su.place_of_thing(scope, thing_id)
