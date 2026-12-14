@@ -1,0 +1,90 @@
+# Example: a personal library of papers and possessions.
+#
+# This is an EXAMPLE, not part of loci. It shows how a host might name its places;
+# the types, states and attributes here are illustrations that any real host would
+# replace. It is the domain the design was first worked out in.
+
+catalog: home
+version: 1
+requires: [core]
+description: Papers and possessions at home.
+
+types:
+  # contexts: what things are for
+  project:
+    kind: context
+    label: Project
+    state_set: workflow
+    layouts: [desk, list]
+    layout: desk
+  tax_year:
+    kind: context
+    label: Tax year
+    state_set: workflow
+    layouts: [desk, list]
+    layout: list
+  sale:
+    kind: context
+    label: Sale
+    state_set: sale
+    description: Things being sold. Membership means "for sale", and the sale ends.
+    layouts: [desk, list]
+  # locations: where things are
+  home:
+    kind: location
+    label: Home
+    children: [room]
+    state_set: storage
+  room:
+    kind: location
+    label: Room
+    top_level: false
+    children: [shelf, box]
+  shelf:
+    kind: location
+    label: Shelf
+    top_level: false
+    children: [box]
+    layouts: [shelf, list]
+    layout: shelf
+  box:
+    kind: location
+    label: Box
+    top_level: false
+    children: []
+    description: An object that is also a location; usually linked to its thing.
+  # collections: what belongs together
+  board:
+    kind: collection
+    label: Board
+    layouts: [desk, list]
+    layout: desk
+
+state_sets:
+  workflow:
+    states: [open, under_review, filed]
+    initial: open
+  storage:
+    states: [stored, in_use, lent]
+    initial: stored
+  sale:
+    states: [for_sale, sold, withdrawn]
+    initial: for_sale
+
+attrs:
+  expense_type:
+    type: choice
+    choices: [business, personal]
+    kinds: [context]
+  tax_year:
+    type: int
+    kinds: [context]
+  climate_controlled:
+    type: bool
+    kinds: [location]
+    inherit: true
+  shelf_label:
+    type: text
+    kinds: [location]
+    inherit: false
+    description: A label on one shelf. Describes that shelf, not what is below it.

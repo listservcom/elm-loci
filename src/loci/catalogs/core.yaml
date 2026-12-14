@@ -1,0 +1,70 @@
+# The core catalog. Ships with loci and is loaded first, under every host catalog.
+#
+# It holds only what the engine needs and names nothing from any domain:
+#   - one neutral place type per kind, which is also the fallback when a row's type
+#     is gone from the catalog;
+#   - the reserved `state_set` attribute;
+#   - the verbs. The first four are written by the engine itself; the rest are the
+#     common uses any host with a user and an assistant will log.
+#
+# Host catalogs add to this. They never redefine it.
+
+catalog: core
+version: 1
+description: Neutral types, the reserved attribute and the verbs.
+
+types:
+  collection:
+    kind: collection
+    label: Collection
+    description: Things that belong together. Describes its members; gives them nothing.
+  context:
+    kind: context
+    label: Context
+    description: What things are for. Its attributes apply to everything inside it.
+  location:
+    kind: location
+    label: Location
+    description: Where things are. Passes down only attributes marked to inherit.
+
+attrs:
+  state_set:
+    type: state_set
+    kinds: [context, location]
+    description: >-
+      Picks the state set for placements in this place and every place below it,
+      unless a nearer place picks another.
+
+verbs:
+  # Written by the engine, in the same transaction as the change.
+  placed:
+    weight: 2.0
+    description: The thing was put in a place. Deciding where something belongs is real use.
+  removed:
+    weight: 0.5
+    description: A placement ended.
+  moved:
+    weight: 0.5
+    description: A placement moved to another place, or its place moved.
+  state_changed:
+    weight: 1.0
+    description: A placement's state changed.
+  # Logged by the host.
+  opened:
+    weight: 1.0
+    description: The resource was opened to read or view.
+  focused:
+    weight: 0.5
+    description: The resource became the focus of attention.
+  edited:
+    weight: 3.0
+    description: The resource itself was changed.
+  proposed:
+    weight: 0.0
+    description: The assistant offered something about the resource. Counted, not use.
+  accepted:
+    weight: 3.0
+    description: The user accepted an offer about the resource.
+  dismissed:
+    weight: 0.0
+    description: The user declined an offer. Counted, so the assistant can back off.

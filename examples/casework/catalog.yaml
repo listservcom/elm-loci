@@ -1,0 +1,57 @@
+# Example: a small legal practice's matters and files.
+#
+# This is an EXAMPLE, deliberately unrelated to the home catalog. The tests load it
+# to show the kernel runs unchanged on another domain.
+
+catalog: casework
+version: 1
+requires: [core]
+description: Matters, filings and where the paper is kept.
+
+types:
+  matter:
+    kind: context
+    label: Matter
+    state_set: filing
+    children: [phase]
+  phase:
+    kind: context
+    label: Phase
+    top_level: false
+    children: []
+  archive:
+    kind: location
+    label: Archive
+    children: [cabinet]
+    state_set: custody
+  cabinet:
+    kind: location
+    label: Cabinet
+    top_level: false
+    children: []
+  reading_list:
+    kind: collection
+    label: Reading list
+
+state_sets:
+  filing:
+    states: [draft, filed, served, withdrawn]
+    initial: draft
+  custody:
+    states: [held, checked_out, returned_to_client]
+    initial: held
+
+attrs:
+  jurisdiction:
+    type: choice
+    choices: [federal, state, county]
+    kinds: [context]
+  privileged:
+    type: bool
+    kinds: [context]
+  deadline:
+    type: date
+    kinds: [context]
+  fireproof:
+    type: bool
+    kinds: [location]
