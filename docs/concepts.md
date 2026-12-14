@@ -12,7 +12,9 @@ loci answers three questions for a host system: where has a thing been put, what
 
 The kernel names nothing from any domain. A catalog is where a host says "we have shelves, projects and tax years". A binding is where it says "our things point at files and objects, and here is how to look one up". The same kernel can serve a personal library, a legal practice or a warehouse, with a different catalog and bindings.
 
-Bindings and storage are ports the engine will call. They are described in the [roadmap](README.md#roadmap) and are not built yet.
+Bindings and storage are ports the engine will call. They are described in the [roadmap](README.md#roadmap) and are not built yet. The engine never commits on its own: it works inside a unit of work the host opens, which may span several scopes.
+
+What loci does not decide: who may see or act in a scope, whether a thing may leave the device, loans and sales. The host decides those, asking loci what applies. [future-cases.md](future-cases.md) walks through how sharing, policy and transactions fit.
 
 ## The records
 
@@ -25,11 +27,13 @@ Bindings and storage are ports the engine will call. They are described in the [
 | **Usage** | One meaningful use of a resource, with its context frozen. Append-only | An audit log of edits |
 | **UsageStat** | How much a resource has been used, as of a moment. Computed, never stored as truth | A counter |
 
-Every record carries a `scope`, the partition it belongs to (a user, an account). The engine never crosses scopes.
+Every record carries a `scope`: the arrangement it belongs to. One user's own things form a scope; so does a household's shared collection, or a community's survey. Scope is not ownership: resources belong to the host, and the same resource can be placed in several scopes, each through its own thing. A scope is closed: its places, placements and attributes never reference another scope's, and the engine refuses writes that would.
 
 ### Thing
 
 A thing is a pointer: `ref_kind` and `ref_id`. It stores nothing about what it points at. Titles, sizes and types are read from the host through the binding for that `ref_kind`, so they cannot drift. It exists so that a placement has one target whatever the resource is.
+
+A pointer names its resource the same way from every scope, so things in two scopes that point at one receipt are known to be the same receipt. A binding may answer that a resource is **missing** (gone) or **unavailable** (it exists, but this scope or actor may not reach it); reads show either rather than failing.
 
 The same resource in two places is one thing with two placements, never two things.
 

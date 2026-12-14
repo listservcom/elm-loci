@@ -3,6 +3,7 @@
 - [concepts.md](concepts.md): the model in one read. Start here.
 - [decisions.md](decisions.md): every rule, its reason and its status.
 - [catalog.md](catalog.md): how to write a catalog.
+- [future-cases.md](future-cases.md): how privacy, sharing, communities and loans fit the model, and what they will add.
 
 ## Code map
 
@@ -23,7 +24,7 @@ Each step lands with its docs and tests.
 1. **Done.** Skeleton, CI, gates.
 2. **Done.** Concepts and decisions.
 3. **Done.** Kernel records and the catalog: schema, merging, write checks, the core catalog, two example catalogs.
-4. **Ports and engine on an in-memory store.** `ports/`: `Store` (transactions, reads by id and by tree), `Binding` (does this ref exist, what is its title), `Clock` and id factory. `engine/`: commands (create, nest, close and delete places; place, move, remove and re-state placements; set and end attributes; log uses) with their ordered guards; context resolution; queries (contents, where a thing is used, everything under a place, things with no placement).
+4. **Ports and engine on an in-memory store.** `ports/`: `Store` (a unit of work the host opens, which may span scopes; reads by id and by tree), `Binding` (the resource, missing or unavailable; its title), `Clock` and id factory. `engine/`: commands (create, nest, close and delete places; place, move, remove and re-state placements; set and end attributes; log uses) with their ordered guards; context resolution; queries (contents, where a thing is used, everything under a place, things with no placement).
 5. **SQLite store.** One contract test suite run against both stores; the benchmark from the design (hundreds of places, tens of thousands of things, half a million usage rows) made repeatable.
 6. **Usage statistics.** `uses`, `score` and per-verb and per-context counts, per resource and ranked.
 7. **Walkthrough.** A runnable tour over the `home` example, and the same commands over `casework` to show neutrality.
