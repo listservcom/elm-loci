@@ -180,27 +180,33 @@ class Catalog:
     def check_place(
         self, type_name: str, *, parent_type: str | None, layout: str | None
     ) -> PlaceTypeDef:
-        """Check a new or re-parented place. Kind agreement and cycles need the tree,
-        so the engine checks those; this checks what the catalog alone can say."""
+        """Check a new place. Kind agreement and cycles need the tree, so the engine
+        checks those; this checks what the catalog alone can say."""
         t = self.place_type(type_name)
-        if parent_type is None:
-            if not t.top_level:
-                raise NotAllowedHere(f"a {type_name!r} cannot be at the top level")
-        else:
-            parent = self.types.get(parent_type)
-            if (
-                parent is not None
-                and parent.children is not None
-                and type_name not in parent.children
-            ):
-                raise NotAllowedHere(
-                    f"a {parent_type!r} accepts children of types {parent.children}, "
-                    f"not {type_name!r}"
-                )
-        if layout is not None and t.layouts is not None and layout not in t.layouts:
-            close = difflib.get_close_matches(layout, t.layouts, n=3)
-            raise UnknownName(f"layout for {type_name!r}", layout, close)
+        self.check_parent(type_name, parent_type)
+        self.check_layout(type_name, layout)
         return t
+
+    def check_parent(self, type_name: str, parent_type: str | None) -> None:
+        """May a place of `type_name` sit under a place of `parent_type` (None: the top
+        level)? Used for new places and for moves; a deprecated type may still move."""
+        t = self.types.get(type_name)
+        if parent_type is None:
+            if t is not None and not t.top_level:
+                raise NotAllowedHere(f"a {type_name!r} cannot be at the top level")
+            return
+        parent = self.types.get(parent_type)
+        if parent is not None and parent.children is not None and type_name not in parent.children:
+            raise NotAllowedHere(
+                f"a {parent_type!r} accepts children of types {parent.children}, not {type_name!r}"
+            )
+
+    def check_layout(self, type_name: str, layout: str | None) -> None:
+        t = self.types.get(type_name)
+        if layout is None or t is None or t.layouts is None or layout in t.layouts:
+            return
+        close = difflib.get_close_matches(layout, t.layouts, n=3)
+        raise UnknownName(f"layout for {type_name!r}", layout, close)
 
     def check_attr(
         self,

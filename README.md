@@ -15,13 +15,14 @@ loci is being built as the place-and-thing engine for Elm, a local document libr
 
 ## Status
 
-Early. The concepts and decisions are settled and documented; the kernel models and the catalog are implemented. The engine (commands, inheritance, queries), the stores and usage statistics come next. See [the roadmap](docs/README.md#roadmap).
+Early. The concepts and decisions are documented; the kernel, the catalog and the engine (commands, context resolution, queries) run on an in-memory store. A SQLite store and usage statistics come next. See [the roadmap](docs/README.md#roadmap).
 
 ## Start here
 
 - [docs/concepts.md](docs/concepts.md): the model in one read.
 - [docs/decisions.md](docs/decisions.md): every decision, with its reason.
 - [docs/catalog.md](docs/catalog.md): how to write a catalog.
+- [docs/engine.md](docs/engine.md): how to use the engine.
 
 ## Development
 

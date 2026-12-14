@@ -12,7 +12,7 @@ loci answers three questions for a host system: where has a thing been put, what
 
 The kernel names nothing from any domain. A catalog is where a host says "we have shelves, projects and tax years". A binding is where it says "our things point at files and objects, and here is how to look one up". The same kernel can serve a personal library, a legal practice or a warehouse, with a different catalog and bindings.
 
-Bindings and storage are ports the engine will call. They are described in the [roadmap](README.md#roadmap) and are not built yet. The engine never commits on its own: it works inside a unit of work the host opens, which may span several scopes.
+Bindings, storage, the clock and ids are ports the engine calls; see [engine.md](engine.md). The engine never commits on its own: it works inside a unit of work the host opens, which may span several scopes.
 
 What loci does not decide: who may see or act in a scope, whether a thing may leave the device, loans and sales. The host decides those, asking loci what applies. [future-cases.md](future-cases.md) walks through how sharing, policy and transactions fit.
 
@@ -89,7 +89,7 @@ Every walk up or down the tree stops at 50 levels. Writes refuse cycles, but rea
 
 ## States
 
-States belong to a place's purpose, not its kind. The catalog defines named **state sets** (for example `open, under_review, filed`), each with an optional initial state. A place's set is found by walking up from the place: at each level, the place's `state_set` attribute wins, then its type's default set; the first found is used. Collections have no states.
+States belong to a place's purpose, not its kind. The catalog defines named **state sets** (for example `open, under_review, filed`), each with an optional initial state. A place picks a set with the `state_set` attribute, and a type may name a default. An explicit pick beats a default: a place uses the nearest pick up the tree, and only if there is none, the nearest type default. Collections have no states.
 
 A placement given no state starts in its set's initial state. That state is written on the placement only: placing a thing never changes anything outside the placement, apart from the usage row that records it.
 

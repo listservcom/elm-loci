@@ -105,8 +105,15 @@ class NotEmpty(Refusal):
     code = "not_empty"
 
 
+class ResourceUnavailable(Refusal):
+    """A resource that exists but that this scope or actor may not reach."""
+
+    code = "unavailable"
+
+
 class NotFound(Refusal):
-    """A referenced thing, place or placement that does not exist (in this scope)."""
+    """A referenced thing, place, placement or resource that does not exist. A record
+    in another scope is not found: scopes are closed."""
 
     code = "not_found"
 

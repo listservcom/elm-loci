@@ -55,7 +55,7 @@ state_sets:
     initial: for_sale       # optional; a placement given no state starts here
 ```
 
-A place uses the set picked by its own or the nearest ancestor's `state_set` attribute, else its type's default (also looked up the tree).
+A place uses the nearest `state_set` attribute up the tree; only if there is none, the nearest type default up the tree. An explicit pick always beats a default.
 
 ## attrs
 

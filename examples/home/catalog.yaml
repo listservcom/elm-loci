@@ -83,6 +83,10 @@ attrs:
     type: bool
     kinds: [location]
     inherit: true
+  topic:
+    type: text
+    multi: true
+    description: What something is about. Several may apply at once.
   shelf_label:
     type: text
     kinds: [location]
