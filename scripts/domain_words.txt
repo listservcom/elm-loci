@@ -1,0 +1,23 @@
+# Words from particular domains that must not appear in loci's code (src/loci/**/*.py).
+# They belong in catalogs and examples. One word per line; matched as whole words,
+# ignoring case. Add a word when an example domain introduces one.
+elm
+library
+shelf
+desk
+box
+room
+home
+receipt
+document
+holding
+note
+garage
+sale
+expense
+tax
+project
+board
+matter
+cabinet
+archive
